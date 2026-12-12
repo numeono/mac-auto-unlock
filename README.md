@@ -65,10 +65,14 @@ A build passing unit tests is not proof of successful desktop unlocking. See [tr
 
 ## Task use
 
-Use your usual computer-use tools after `mac-session begin` succeeds. Shell-only tasks can run with the screen locked.
+Before the first native computer-use call for a desktop or browser task, run `mac-session desktop-status`. The helper can report the lock state while the display is asleep. Desktop automation may report a missing window or expose part of the Finder interface while the screen is locked. If windows disappear during a task, check `desktop-status` again before retrying or switching browsers. Shell-only tasks can run with the screen locked.
+
+`desktop-status` is read-only. It returns the usual `status` fields plus `desktop_state` and `next_step`. The state is `locked`, `unlocked`, `unavailable` (the helper or eligible session is unavailable), or `unknown` (the helper could not determine the lock state). `ok: true` means the status request succeeded. Use `desktop_state` to decide how to proceed. On older clients, use `mac-session status` and check `eligible_session` and `locked` directly.
+
+When the helper is ready, acquire a lease for authorized desktop work. If `desktop_state` is `locked`, a successful `begin` unlocks the current session. Use your usual computer-use tools after `begin` succeeds. If the state is `unavailable` or `unknown`, resolve the reported condition before attempting a helper unlock.
 
 ```sh
-mac-session status
+mac-session desktop-status
 mac-session begin --seconds 900
 mac-session renew LEASE_FROM_BEGIN --seconds 900
 mac-session end LEASE_FROM_BEGIN
@@ -86,7 +90,7 @@ The helper also has a 15-minute idle lock. It leaves native energy and password-
 
 ## Testing
 
-`test.sh` runs session/lease policy, protocol validation, stable-focus/display-readiness, modal-loop and trusted-process tests. The signature test checks the system loginwindow when available. `zsh test.sh --live-display` additionally sleeps and wakes the actual display without reading or typing a credential. Do not run it during someone else's desktop task.
+`test.sh` runs desktop-status, session/lease policy, protocol validation, stable-focus/display-readiness, modal-loop and trusted-process tests. The signature test checks the system loginwindow when available. `zsh test.sh --live-display` additionally sleeps and wakes the actual display without reading or typing a credential. Do not run it during someone else's desktop task.
 
 `Tests/runtime_protocol.py` checks only malformed requests and status against an installed helper; it never requests unlocking. `Tests/protocol_test.py` is an older pre-enrollment test and refuses to run after enrollment.
 

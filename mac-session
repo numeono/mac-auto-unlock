@@ -30,11 +30,37 @@ def request(payload):
             response.extend(chunk)
     return json.loads(response)
 
+def desktop_status(status):
+    if not status.get('ok'):
+        state = 'unavailable'
+        next_step = 'Check that the helper is running in the logged-in Mac session before using desktop tools.'
+    elif status.get('eligible_session') is not True:
+        state = 'unavailable'
+        next_step = 'Have the owner sign in or return to the intended console session.'
+    elif status.get('locked') is False:
+        state = 'unlocked'
+        next_step = 'For helper-managed desktop work, acquire or keep a task lease before using desktop tools.'
+    elif status.get('locked') is not True:
+        state = 'unknown'
+        next_step = 'Check status again and verify the desktop state before attempting to unlock.'
+    else:
+        state = 'locked'
+        if status.get('attempt_blocked') is True:
+            next_step = 'Have the owner unlock the Mac and complete local Password setup.'
+        elif status.get('setup_open') is True:
+            next_step = 'Have the owner unlock the Mac and finish or dismiss local Password setup.'
+        elif any(status.get(key) is not True for key in ('enabled', 'credential_saved', 'accessibility')):
+            next_step = 'Have the owner unlock the Mac and check helper enrollment, permissions, and whether unlocking is enabled.'
+        else:
+            next_step = 'For authorized desktop work, run mac-session begin --seconds 900 before using desktop tools.'
+    return {**status, 'desktop_state': state, 'next_step': next_step}
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest='command', required=True)
     for name in ('status', 'setup', 'request-permissions', 'lock', 'pause', 'test-cycle', 'wake-check'):
         sub.add_parser(name)
+    sub.add_parser('desktop-status', help='Check the Mac lock screen before using desktop automation')
     begin = sub.add_parser('begin')
     begin.add_argument('--seconds', type=int, default=900)
     renew = sub.add_parser('renew')
@@ -43,10 +69,15 @@ def main():
     end = sub.add_parser('end')
     end.add_argument('lease')
     args = vars(parser.parse_args())
+    check_desktop = args['command'] == 'desktop-status'
+    if check_desktop:
+        args['command'] = 'status'
     try:
         result = request(args)
     except (OSError, ValueError, RuntimeError) as exc:
         result = {'ok': False, 'error': str(exc), 'hint': 'The helper must be running in your logged-in Mac session.'}
+    if check_desktop:
+        result = desktop_status(result)
     print(json.dumps(result, sort_keys=True))
     return 0 if result.get('ok') else 1
 

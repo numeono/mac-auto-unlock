@@ -1,6 +1,7 @@
 #!/bin/zsh
 set -eu
 cd "${0:A:h}"
+/usr/bin/python3 Tests/desktop_status.py
 mkdir -p build
 swiftc Sources/Policy.swift Tests/main.swift -o build/policy-tests
 build/policy-tests

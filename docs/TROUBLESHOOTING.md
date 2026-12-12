@@ -1,9 +1,10 @@
 # Setup and recovery
 
-Start with `mac-session status`. After a reboot, the helper resumes when macOS brings back your desktop session. If macOS pauses at FileVault or asks you to sign in, complete that step first.
+Start with `mac-session desktop-status`. After a reboot, the helper resumes when macOS brings back your desktop session. If macOS pauses at FileVault or asks you to sign in, complete that step first.
 
 | Symptom | Next step |
 | --- | --- |
+| Computer Use reports `cgWindowNotFound`, no windows, or timeouts | Check `desktop_state`. If it is `locked` and the helper is ready, run `mac-session begin --seconds 900` for the authorized task, then retry Computer Use. If it is `unlocked`, investigate the app or Computer Use connection. |
 | Cannot connect to the helper | Confirm the account has completed its graphical login. Check `launchctl print "gui/$(id -u)/local.mads.MacSessionHelper"`. The installed app and LaunchAgent must belong to that account. |
 | `eligible_session=false` | Return to the intended logged-in console account. SSH access alone is insufficient. Do not bypass the session check. |
 | `accessibility=false` | Grant the app in `~/Applications` its permission. Look for `Mac Auto Unlock.app` on a new installation or `Mac Session Helper.app` on an upgraded installation at the original path. After a rebuild, an enabled-looking stale entry may need removal and re-addition. Complete any macOS authentication yourself, then check runtime status again. |
